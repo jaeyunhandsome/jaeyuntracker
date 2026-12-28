@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>중국여행 트래커</title>
+<style>
+  :root{
+    --bg:#f6f4fb; --surface:#ffffff; --surface2:#efeafd;
+    --ink:#221a33; --muted:#6f6486; --line:#e3dcf2;
+    --accent:#7c3aed; --accent-deep:#5b21b6; --accent-soft:#ede9fe;
+    --on-accent:#ffffff; --warn-bg:#f3e8ff; --warn-line:#c4b5fd;
+    --danger:#dc2626; --danger-line:#fca5a5;
+    --beijing:#7c3aed; --hangzhou:#0f766e; --shanghai:#2563eb; --suzhou:#db2777; --flight:#9333ea;
+    --shadow:0 1px 2px rgba(60,30,120,.06),0 8px 24px rgba(60,30,120,.07);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#130e20; --surface:#1d1630; --surface2:#271d42;
+      --ink:#f1ebfd; --muted:#b3a6cf; --line:#352a55;
+      --accent:#a78bfa; --accent-deep:#c4b5fd; --accent-soft:#2e2150;
+      --on-accent:#1d1033; --warn-bg:#2a1b4d; --warn-line:#6d4fc2;
+      --danger:#f87171; --danger-line:#7f1d1d;
+      --beijing:#a78bfa; --hangzhou:#2dd4bf; --shanghai:#60a5fa; --suzhou:#f472b6; --flight:#c084fc;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font:inherit;cursor:pointer}
+  .wrap{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+
+  /* ---------- header ---------- */
+  .hero{
+    background:linear-gradient(135deg,var(--accent-deep),var(--accent) 70%);
+    color:#fff;border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);
+    display:flex;gap:14px;align-items:center;justify-content:space-between;
+  }
+  @media (prefers-color-scheme: dark){ .hero{background:linear-gradient(135deg,#3b1d7a,#6d28d9 70%);color:#fff} }
+  .hero-main{min-width:0}
+  .hero-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .hero h1{margin:0;font-size:21px;letter-spacing:-.02em;line-height:1.25}
+  .hero .dates{margin:3px 0 0;font-size:13.5px;opacity:.92}
+  .route{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;font-weight:600;font-size:13px;opacity:.95}
+  .route .arrow{opacity:.75;font-weight:400}
+  .dday{display:inline-block;background:#fff;color:#5b21b6;font-weight:800;
+    padding:3px 10px;border-radius:999px;font-size:12.5px;white-space:nowrap}
+  .ringbox{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:58px;flex:0 0 auto}
+  .ringbox svg{width:54px;height:54px;display:block}
+  .ringbox .cnt{font-size:11px;opacity:.92;white-space:nowrap}
+  .ring-bg{stroke:rgba(255,255,255,.28)}
+  .ring-fg{stroke:#fff;transition:stroke-dashoffset .4s ease}
+  @media (prefers-reduced-motion: reduce){ .ring-fg{transition:none} }
+
+  .alert{
+    margin-top:12px;background:var(--warn-bg);border:1.5px solid var(--warn-line);
+    border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:flex-start;
+  }
+  .alert svg{flex:0 0 auto;margin-top:1px;color:var(--accent-deep)}
+  .alert p{margin:0;font-size:13.5px}
+  .alert strong{color:var(--accent-deep)}
+
+  /* ---------- 보기 전환: 전체 일렬 / 날짜별 ---------- */
+  .viewbar{display:flex;gap:4px;margin-top:14px;background:var(--surface);
+    border:1px solid var(--line);border-radius:13px;padding:4px;box-shadow:var(--shadow)}
+  .view-btn{flex:1;min-height:42px;border:0;border-radius:9px;background:transparent;
+    color:var(--muted);font-weight:700;font-size:14.5px}
+  .view-btn.active{background:var(--accent);color:var(--on-accent)}
+  .view-btn:focus-visible,.date-tab:focus-visible{outline:3px solid var(--warn-line);outline-offset:2px}
+  .date-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px}
+  .date-tabs[hidden]{display:none}
+  .date-tab{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;
+    padding:8px 4px 9px;text-align:center;color:var(--ink);box-shadow:var(--shadow)}
+  .date-tab .tab-date{display:flex;align-items:center;justify-content:center;gap:5px;
+    font-weight:800;font-size:14.5px;font-variant-numeric:tabular-nums}
+  .date-tab .tab-date i{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .date-tab .tab-sub{display:block;margin-top:1px;font-size:11px;color:var(--muted);white-space:nowrap}
+  .date-tab .tab-bar{display:block;height:4px;border-radius:99px;background:var(--surface2);
+    margin:7px 6px 0;overflow:hidden}
+  .date-tab .tab-bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+  .date-tab.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-deep)}
+  .date-tab.active .tab-sub{color:var(--accent-deep)}
+
+  /* ---------- layout: 한 열로 쭉 나열 ---------- */
+  .layout{margin-top:16px}
+  .side{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px;align-items:start}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 12px;font-size:16px;letter-spacing:-.01em}
+  .hotel{padding:11px 0;border-top:1px solid var(--line)}
+  .hotel:first-of-type{border-top:0;padding-top:2px}
+  .hotel .where{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+  .dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+  .hotel .name{margin:3px 0 0 18px;font-size:14.5px}
+  .hotel .when{margin:1px 0 0 18px;font-size:13px;color:var(--muted)}
+  .tools p{margin:0 0 12px;font-size:13.5px;color:var(--muted)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-height:44px;padding:10px 16px;border-radius:12px;border:1.5px solid var(--accent);
+    background:var(--accent);color:var(--on-accent);font-weight:700;font-size:14.5px;width:100%;
+  }
+  .btn.ghost{background:transparent;color:var(--accent-deep);margin-top:10px}
+  .btn.danger{border-color:#dc2626;background:#dc2626;color:#fff}
+  .btn:active{transform:translateY(1px)}
+  .storage-note{display:none;margin-top:10px;font-size:13px;color:#b91c1c}
+  @media (prefers-color-scheme: dark){ .storage-note{color:#fca5a5} }
+
+  /* ---------- day sections ---------- */
+  .day{background:var(--surface);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+  .day-head{padding:18px 18px 12px;border-bottom:1px solid var(--line)}
+  .day-head .top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .day-head h2{margin:0;font-size:20px;letter-spacing:-.02em}
+  .day-head .theme{color:var(--accent-deep);font-weight:700;font-size:15px}
+  .day-head .meta{margin-top:5px;font-size:13.5px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}
+  .bar{height:7px;border-radius:99px;background:var(--surface2);margin-top:12px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .35s ease}
+  @media (prefers-reduced-motion: reduce){ .bar i{transition:none} }
+  .day-actions{margin-top:10px}
+  .mini-btn{min-height:38px;padding:7px 13px;border-radius:10px;border:1.5px solid var(--line);
+    background:transparent;color:var(--accent-deep);font-weight:700;font-size:13px}
+  ul.items{list-style:none;margin:0;padding:6px 10px 12px}
+  .item-row{display:flex;align-items:flex-start}
+  .item label{
+    flex:1;min-width:0;
+    display:flex;align-items:flex-start;gap:12px;padding:11px 8px;border-radius:12px;cursor:pointer;
+    min-height:48px;
+  }
+  .item label:active{background:var(--accent-soft)}
+  @media (hover:hover){ .item label:hover{background:var(--accent-soft)} }
+  .item input[type="checkbox"]{
+    appearance:none;-webkit-appearance:none;flex:0 0 auto;width:24px;height:24px;margin:1px 0 0;
+    border:2px solid var(--accent);border-radius:7px;background:transparent;cursor:pointer;position:relative;
+  }
+  .item input[type="checkbox"]:checked{background:var(--accent)}
+  .item input[type="checkbox"]:checked::after{
+    content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;
+    border:solid var(--on-accent);border-width:0 3px 3px 0;transform:rotate(45deg);
+  }
+  .item input[type="checkbox"]:focus-visible{outline:3px solid var(--warn-line);outline-offset:2px}
+  .item .time{flex:0 0 104px;font-weight:800;font-size:13.5px;color:var(--accent-deep);
+    font-variant-numeric:tabular-nums;padding-top:2px;word-break:keep-all}
+  .item .txt{flex:1;min-width:0;font-size:15.5px;padding-top:1px;word-break:break-word}
+  .item.done .txt{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1.5px}
+  .item.done .time{color:var(--muted)}
+  .foot{margin-top:8px;text-align:center;color:var(--muted);font-size:13px}
+  .empty-note{padding:12px 8px;color:var(--muted);font-size:14px}
+
+  /* ---------- 일정 수정·추가·삭제 ---------- */
+  .edit-btn{
+    flex:0 0 auto;width:40px;height:46px;margin-top:1px;border:0;background:transparent;
+    color:var(--muted);border-radius:10px;display:flex;align-items:center;justify-content:center;
+  }
+  .edit-btn:active{background:var(--accent-soft);color:var(--accent-deep)}
+  @media (hover:hover){ .edit-btn:hover{background:var(--accent-soft);color:var(--accent-deep)} }
+  .edit-btn:focus-visible,.add-btn:focus-visible,.ed-btn:focus-visible{
+    outline:3px solid var(--warn-line);outline-offset:2px}
+  .editor{
+    background:var(--accent-soft);border:1.5px solid var(--warn-line);
+    border-radius:12px;padding:12px;margin:4px 0;
+  }
+  .editor-fields{display:flex;gap:8px}
+  .editor input{
+    font:inherit;font-size:16px;min-height:44px;padding:10px 12px;
+    border:1.5px solid var(--line);border-radius:10px;
+    background:var(--surface);color:var(--ink);
+  }
+  .editor input:focus{outline:3px solid var(--warn-line);outline-offset:1px;border-color:var(--accent)}
+  .editor input.invalid{border-color:var(--danger)}
+  .ed-time{flex:0 0 122px;min-width:0}
+  .ed-text{flex:1;min-width:0}
+  .editor-actions{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
+  .ed-btn{
+    min-height:40px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);
+    background:var(--surface);color:var(--ink);font-weight:700;font-size:13.5px;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  }
+  .ed-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .ed-btn.danger{color:var(--danger);border-color:var(--danger-line)}
+  .ed-btn.danger.armed{background:#dc2626;border-color:#dc2626;color:#fff}
+  .ed-btn:disabled{opacity:.35;cursor:default}
+  .ed-move{width:40px;padding:8px 0}
+  .ed-spacer{flex:1}
+  .add-wrap{padding:0 18px 16px}
+  .add-btn{
+    width:100%;min-height:44px;border:1.5px dashed var(--warn-line);background:transparent;
+    color:var(--accent-deep);border-radius:12px;font-weight:700;font-size:14px;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .add-btn:active{background:var(--accent-soft)}
+  @media (hover:hover){ .add-btn:hover{background:var(--accent-soft)} }
+
+  @media (max-width:820px){
+    .side{grid-template-columns:1fr}
+    .item .time{flex-basis:86px;font-size:12.5px}
+    .hero{padding:13px 14px}
+    .date-tabs{grid-template-columns:repeat(4,1fr)}
+    .ed-time{flex-basis:106px}
+  }
+  @media print{
+    .tools,.day-actions,.viewbar,.date-tabs,.edit-btn,.add-wrap,.editor{display:none}
+    .side{grid-template-columns:1fr}
+    body{background:#fff}
+    .day,.card{box-shadow:none;break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="hero-main">
+      <div class="hero-title">
+        <h1>중국여행 트래커</h1>
+        <span class="dday" id="dday"></span>
+      </div>
+      <p class="dates">2027.1.11(월) ~ 1.21(목) · 10박 11일</p>
+      <div class="route" aria-label="여행 경로">
+        <span>베이징</span><span class="arrow">→</span>
+        <span>항저우</span><span class="arrow">→</span>
+        <span>상하이</span><span class="arrow">·</span>
+        <span>쑤저우 당일치기</span>
+      </div>
+    </div>
+    <div class="ringbox" role="progressbar" id="ringbox" aria-label="전체 일정 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
+        <circle class="ring-bg" cx="46" cy="46" r="40" fill="none" stroke-width="9"/>
+        <circle class="ring-fg" id="ring" cx="46" cy="46" r="40" fill="none" stroke-width="9"
+          stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3"
+          transform="rotate(-90 46 46)"/>
+        <text id="ring-pct" x="46" y="52" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">0%</text>
+      </svg>
+      <span class="cnt" id="ring-cnt"></span>
+    </div>
+  </header>
+
+  <div class="alert" role="note">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    <p>시간은 <strong>중국 현지 기준</strong>이에요(인천 출발만 한국 시간). 마지막 날 <strong>1/20 밤 22:00까지 공항 도착</strong>, 비행기는 <strong>1/21 01:00 출국</strong>입니다.</p>
+  </div>
+
+  <div class="viewbar" role="group" aria-label="보기 방식">
+    <button class="view-btn" id="view-day" type="button" aria-pressed="true">날짜별 보기</button>
+    <button class="view-btn" id="view-all" type="button" aria-pressed="false">전체 일렬 보기</button>
+  </div>
+  <nav class="date-tabs" id="date-tabs" aria-label="날짜 선택"></nav>
+
+  <div class="layout">
+    <main class="main" aria-label="전체 일정">
+      <div id="days"></div>
+      <p class="foot">베이징 4박 · 항저우 3박 · 상하이 2박 · 기내 1박 — 즐거운 여행 되세요.</p>
+    </main>
+
+    <aside class="side">
+      <section class="card" aria-label="숙소">
+        <h2>숙소</h2>
+        <div class="hotel">
+          <div class="where"><span class="dot" style="background:var(--beijing)"></span>베이징 · 4박</div>
+          <p class="name">해피 드래곤 임페리얼 가든 코트야드</p>
+          <p class="when">1/11 체크인 ~ 1/15 체크아웃</p>
+        </div>
+        <div class="hotel">
+          <div class="where"><span class="dot" style="background:var(--hangzhou)"></span>항저우 · 3박</div>
+          <p class="name">저장호텔 (浙江饭店)</p>
+          <p class="when">1/15 체크인 ~ 1/18 체크아웃</p>
+        </div>
+        <div class="hotel">
+          <div class="where"><span class="dot" style="background:var(--shanghai)"></span>상하이 · 2박</div>
+          <p class="name">징라이 호텔</p>
+          <p class="when">1/18 체크인 ~ 1/20 체크아웃</p>
+        </div>
+        <div class="hotel">
+          <div class="where"><span class="dot" style="background:var(--flight)"></span>마지막 밤</div>
+          <p class="name">기내 (1/21 01:00 출국)</p>
+          <p class="when">1/20 22:00 공항 도착</p>
+        </div>
+      </section>
+
+      <section class="card tools" aria-label="오프라인 저장과 초기화">
+        <h2>오프라인으로 쓰기</h2>
+        <p>일정이 전부 이 페이지 안에 들어 있어 인터넷 없이 열립니다. 각 일정 오른쪽 연필 버튼으로 시간·내용을 고치고, 날짜마다 일정을 추가하거나 지울 수 있어요. 수정 내용과 체크 상태는 이 기기에 저장되고, 아래 버튼으로 파일을 저장하면 그 시점의 일정이 파일에 담깁니다.</p>
+        <button class="btn" id="download" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+          오프라인 파일로 저장
+        </button>
+        <button class="btn ghost" id="reset" type="button">체크 전부 초기화</button>
+        <button class="btn ghost" id="reset-original" type="button">원래 일정으로 되돌리기</button>
+        <p class="storage-note" id="storage-note">이 기기에서는 저장이 막혀 있어, 페이지를 닫으면 수정 내용과 체크가 사라져요.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* 오프라인 파일로 저장할 때 현재 일정이 이 자리에 들어갑니다. */
+var EMBEDDED_STATE = null;
+
+/* 원래 PDF 일정 — "원래 일정으로 되돌리기"의 기준 */
+var DEFAULT_DAYS = [
+ {date:"1/11", dow:"월", city:"베이징", color:"var(--beijing)", theme:"도착과 왕푸징", hotel:"해피 드래곤 임페리얼 가든 코트야드", items:[
+   ["12:50","인천 출발 (한국 시간)"],
+   ["14:00","베이징 도착, 입국심사"],
+   ["15:00","호텔로 이동 (택시 50~70분)"],
+   ["16:30","사계민복 덩스커우점 번호표 받기"],
+   ["16:45","성요셉성당, 왕푸징 거리"],
+   ["18:00","저녁: 사계민복 (베이징덕)"],
+   ["19:30","첸먼다제, 다스란 골목"],
+   ["21:00","호텔 복귀"]]},
+ {date:"1/12", dow:"화", city:"베이징", color:"var(--beijing)", theme:"중심축", hotel:"해피 드래곤 임페리얼 가든 코트야드", items:[
+   ["07:00","아침: 호텔 근처 또는 금정헌"],
+   ["08:00~09:30","천단공원"],
+   ["10:00","천안문광장"],
+   ["11:00~15:00","자금성 (점심은 간식 또는 故宫冰窖餐厅)"],
+   ["15:00~17:00","징산공원, 일몰"],
+   ["17:30","저녁: 후다판관 구이제점 (마라롱샤)"],
+   ["19:30","호텔 복귀"]]},
+ {date:"1/13", dow:"수", city:"베이징", color:"var(--beijing)", theme:"무톈위 만리장성", hotel:"해피 드래곤 임페리얼 가든 코트야드", items:[
+   ["06:45","아침: 죽, 바오즈"],
+   ["07:30","무톈위로 출발 (약 1.5시간)"],
+   ["09:20","케이블카 탑승"],
+   ["09:30~12:00","성벽 걷기 (14번→20번 망루)"],
+   ["12:00","터보건 슬라이드로 하산"],
+   ["12:30","점심: 송어구이"],
+   ["13:30~15:00","시내로 복귀, 휴식"],
+   ["17:15","저녁: 난먼솬러우 (양고기 샤브샤브)"],
+   ["19:30","(선택) 싼리툰 타이구리"]]},
+ {date:"1/14", dow:"목", city:"베이징", color:"var(--beijing)", theme:"황실 정원과 후퉁", hotel:"해피 드래곤 임페리얼 가든 코트야드", items:[
+   ["07:30","아침: 젠빙 또는 훈툰"],
+   ["09:30~12:00","이화원"],
+   ["12:15","점심: 북궁문 앞 식당가"],
+   ["13:15~14:30","원명원"],
+   ["15:15","스차하이 호숫가"],
+   ["16:15","난뤄구샹, 우유푸딩"],
+   ["17:30","저녁: 카오러우지 (17:00 번호표)"],
+   ["19:30","호텔 복귀, 짐 정리"]]},
+ {date:"1/15", dow:"금", city:"항저우", color:"var(--hangzhou)", theme:"고속철 이동과 서호", hotel:"저장호텔 (浙江饭店)", items:[
+   ["07:00","체크아웃, 아침"],
+   ["08:00","베이징남역으로 이동"],
+   ["09:00~10:00","고속철 출발, 점심은 기차 안"],
+   ["14:00~15:30","항저우동역 도착"],
+   ["16:00","저장호텔 체크인"],
+   ["16:30","단교, 백제, 일몰"],
+   ["18:00","저녁: 지미관 후빈본점 (17:30 번호표)"],
+   ["19:30","허팡제, 남송어가 야경"],
+   ["21:00","호텔 복귀"]]},
+ {date:"1/16", dow:"토", city:"항저우", color:"var(--hangzhou)", theme:"영은사와 송성가무쇼", hotel:"저장호텔 (浙江饭店)", items:[
+   ["07:00","아침: 호텔 조식"],
+   ["08:00~10:30","비래봉, 영은사"],
+   ["10:30","메이자우 차밭"],
+   ["12:00","점심: 농가식당 (룽징샤런, 동포러우)"],
+   ["13:30","(선택) 중국차박물관 또는 호텔 휴식"],
+   ["16:00","송성으로 이동"],
+   ["16:40","테마파크, 저녁은 먹자거리"],
+   ["예매 회차","송성천고정 공연 (약 1시간), 이후 호텔 복귀"]]},
+ {date:"1/17", dow:"일", city:"항저우", color:"var(--hangzhou)", theme:"서호 하루", hotel:"저장호텔 (浙江饭店)", items:[
+   ["08:00","아침: 호텔 조식"],
+   ["09:00","화강관어"],
+   ["09:45","소제 걷기"],
+   ["10:45","유람선, 삼담인월"],
+   ["12:30","점심: 루와이러우 (11:45 번호표)"],
+   ["13:30","백제까지 산책"],
+   ["14:30","호텔 또는 카페에서 휴식"],
+   ["16:15","뇌봉탑, 일몰"],
+   ["18:15","저녁: 와이포자 (17:45 번호표)"],
+   ["19:30","호텔 복귀, 짐 정리"]]},
+ {date:"1/18", dow:"월", city:"상하이", color:"var(--shanghai)", theme:"상하이 입성, 푸둥과 와이탄", hotel:"징라이 호텔", items:[
+   ["08:00","아침: 호텔 조식, 체크아웃"],
+   ["10:00~10:30","고속철 출발, 상하이훙차오까지 약 1시간"],
+   ["11:40","난징동루로 이동, 짐 맡기기, 라오지스 예약 부탁"],
+   ["13:00","점심: 지아지아탕바오"],
+   ["14:00","난징동루, 와이탄"],
+   ["15:00","페리로 푸둥 이동"],
+   ["16:30","상하이타워 전망대, 일몰"],
+   ["18:00","저녁: IFC몰"],
+   ["19:30","와이탄 야경"],
+   ["21:00","호텔 체크인"]]},
+ {date:"1/19", dow:"화", city:"쑤저우", color:"var(--suzhou)", theme:"쑤저우 당일치기", hotel:"징라이 호텔 (상하이)", items:[
+   ["07:30","아침: 셩젠바오, 또우장"],
+   ["08:30~09:00","고속철 출발, 쑤저우까지 약 30분"],
+   ["10:00~11:45","졸정원"],
+   ["12:00~13:00","쑤저우박물관"],
+   ["13:00","점심: 통더싱 또는 주홍싱 (국수)"],
+   ["14:00~15:30","핑장루, 핑탄 공연"],
+   ["15:45","관첸제"],
+   ["17:00","저녁: 송학루 (16:30 번호표)"],
+   ["18:15","산탕제 야경"],
+   ["20:00","고속철, 21:00 상하이 도착"]]},
+ {date:"1/20", dow:"수", city:"상하이", color:"var(--shanghai)", theme:"마지막 날, 공항으로", hotel:"없음 — 22:00 공항 도착", items:[
+   ["08:30","아침: 셩젠바오"],
+   ["09:30","체크아웃, 짐 맡기기"],
+   ["10:00~11:00","예원"],
+   ["11:30","점심: 난상만두점 (11:00 번호표)"],
+   ["12:45","신천지"],
+   ["13:45","톈쯔팡"],
+   ["15:15","우캉루, 우캉 대루"],
+   ["17:30","저녁: 라오지스 (예약 없으면 17:00 도착)"],
+   ["19:00","발마사지"],
+   ["20:45","호텔에서 짐 찾기"],
+   ["21:00","공항으로 (푸둥 50분~1시간, 훙차오 약 30분)"],
+   ["22:00","공항 도착"]]},
+ {date:"1/21", dow:"목", city:"출국", color:"var(--flight)", theme:"귀국", hotel:"기내", items:[
+   ["01:00","출국"]]}
+];
+
+var DAYS_KEY = "china-trip-2027-days-v1";
+var OLD_CHECKS_KEY = "china-trip-2027-checks-v1";
+var VIEW_KEY = "china-trip-2027-view-v1";
+
+var storageOK = true;
+function showStorageNote() {
+  document.getElementById("storage-note").style.display = "block";
+}
+function lsGet(key) {
+  try { return window.localStorage.getItem(key); }
+  catch (e) { storageOK = false; return null; }
+}
+function lsSet(key, value) {
+  try { window.localStorage.setItem(key, value); }
+  catch (e) { storageOK = false; showStorageNote(); }
+}
+
+function defaultState() {
+  return DEFAULT_DAYS.map(function (d, di) {
+    return {
+      date: d.date, dow: d.dow, city: d.city, color: d.color,
+      theme: d.theme, hotel: d.hotel,
+      items: d.items.map(function (it, ii) {
+        return { id: "d" + di + "i" + ii, time: it[0], text: it[1], done: false };
+      })
+    };
+  });
+}
+function validDays(v) {
+  return Array.isArray(v) && v.length === DEFAULT_DAYS.length && v.every(function (d) {
+    return d && Array.isArray(d.items) && d.items.every(function (it) {
+      return it && typeof it.id === "string" &&
+        typeof it.time === "string" && typeof it.text === "string";
+    });
+  });
+}
+function parseState(raw) {
+  if (!raw) return null;
+  var v = raw;
+  if (typeof raw === "string") {
+    try { v = JSON.parse(raw); } catch (e) { return null; }
+  }
+  if (v && validDays(v.days)) {
+    return { savedAt: typeof v.savedAt === "number" ? v.savedAt : 0, days: v.days };
+  }
+  return null;
+}
+
+/* 저장된 일정(기기) vs 파일에 담긴 일정 중 더 최근 것을 사용 */
+var days = (function loadDays() {
+  var fromDevice = parseState(lsGet(DAYS_KEY));
+  var fromFile = parseState(EMBEDDED_STATE);
+  if (fromDevice && fromFile) {
+    return fromFile.savedAt > fromDevice.savedAt ? fromFile.days : fromDevice.days;
+  }
+  if (fromDevice) return fromDevice.days;
+  if (fromFile) return fromFile.days;
+  var fresh = defaultState();
+  /* 예전 버전에서 체크해 둔 상태 이어받기 */
+  var oldChecks = null;
+  var oc = lsGet(OLD_CHECKS_KEY);
+  if (oc) { try { oldChecks = JSON.parse(oc); } catch (e) { oldChecks = null; } }
+  if (oldChecks) {
+    fresh.forEach(function (d, di) {
+      d.items.forEach(function (it, ii) {
+        if (oldChecks[di + "-" + ii]) it.done = true;
+      });
+    });
+  }
+  return fresh;
+})();
+if (!storageOK) showStorageNote();
+
+function persist() {
+  lsSet(DAYS_KEY, JSON.stringify({ savedAt: Date.now(), days: days }));
+}
+
+/* 여행 중이면 오늘 날짜에 표시 */
+function todayIndex() {
+  var now = new Date();
+  var start = new Date(2027, 0, 11);
+  var dayMs = 24 * 60 * 60 * 1000;
+  var diff = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - start) / dayMs);
+  return (diff >= 0 && diff < DEFAULT_DAYS.length) ? diff : -1;
+}
+var TODAY = todayIndex();
+
+/* 보기 방식: 날짜별(그날만) / 전체 일렬. 마지막 선택을 이 기기에 기억 */
+var viewMode = "day";
+var selectedDay = TODAY >= 0 ? TODAY : 0;
+try {
+  var savedView = JSON.parse(lsGet(VIEW_KEY) || "null");
+  if (savedView) {
+    if (savedView.mode === "all" || savedView.mode === "day") viewMode = savedView.mode;
+    if (typeof savedView.day === "number" && savedView.day >= 0 && savedView.day < DEFAULT_DAYS.length) {
+      selectedDay = savedView.day;
+    }
+    if (TODAY >= 0) selectedDay = TODAY;
+  }
+} catch (e) { /* 저장 불가 환경이면 기본값 사용 */ }
+function persistView() {
+  lsSet(VIEW_KEY, JSON.stringify({ mode: viewMode, day: selectedDay }));
+}
+
+/* D-day 배지 */
+(function () {
+  var el = document.getElementById("dday");
+  var now = new Date();
+  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var start = new Date(2027, 0, 11), end = new Date(2027, 0, 21);
+  var dayMs = 24 * 60 * 60 * 1000;
+  if (today < start) el.textContent = "출발까지 D-" + Math.round((start - today) / dayMs);
+  else if (today <= end) el.textContent = "여행 " + (Math.round((today - start) / dayMs) + 1) + "일차";
+  else el.textContent = "여행 완료";
+})();
+
+var daysEl = document.getElementById("days");
+
+/* 편집 중인 항목: {day, id(신규면 null), draftTime, draftText} */
+var editing = null;
+var pendingFocus = null;
+
+function newId() {
+  return "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+function findItem(di, id) {
+  var items = days[di].items;
+  for (var i = 0; i < items.length; i++) if (items[i].id === id) return items[i];
+  return null;
+}
+function dayDone(di) {
+  return days[di].items.reduce(function (n, it) { return n + (it.done ? 1 : 0); }, 0);
+}
+function totalItems() {
+  return days.reduce(function (n, d) { return n + d.items.length; }, 0);
+}
+function totalDone() {
+  return days.reduce(function (n, _, di) { return n + dayDone(di); }, 0);
+}
+
+var PENCIL_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
+var PLUS_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+var UP_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
+var DOWN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+function openEditor(di, item) {
+  editing = {
+    day: di,
+    id: item ? item.id : null,
+    draftTime: item ? item.time : "",
+    draftText: item ? item.text : ""
+  };
+  pendingFocus = item ? ".editor .ed-text" : ".editor .ed-time";
+  render();
+}
+function closeEditor(focusSelector) {
+  editing = null;
+  pendingFocus = focusSelector || null;
+  render();
+}
+function saveEditor() {
+  var text = editing.draftText.trim();
+  if (!text) {
+    var input = document.querySelector(".editor .ed-text");
+    if (input) { input.classList.add("invalid"); input.focus(); }
+    return;
+  }
+  var time = editing.draftTime.trim();
+  var di = editing.day, id = editing.id;
+  if (id === null) {
+    var created = { id: newId(), time: time, text: text, done: false };
+    days[di].items.push(created);
+    id = created.id;
+  } else {
+    var it = findItem(di, id);
+    if (it) { it.time = time; it.text = text; }
+  }
+  editing = null;
+  persist();
+  pendingFocus = '[data-edit-id="' + id + '"]';
+  render();
+}
+function deleteEditorItem() {
+  var di = editing.day, id = editing.id;
+  days[di].items = days[di].items.filter(function (it) { return it.id !== id; });
+  editing = null;
+  persist();
+  pendingFocus = '[data-add-day="' + di + '"]';
+  render();
+}
+function moveEditorItem(dir) {
+  var items = days[editing.day].items;
+  var idx = -1;
+  for (var i = 0; i < items.length; i++) if (items[i].id === editing.id) idx = i;
+  var target = idx + dir;
+  if (idx < 0 || target < 0 || target >= items.length) return;
+  var tmp = items[idx]; items[idx] = items[target]; items[target] = tmp;
+  persist();
+  pendingFocus = '[data-move="' + (dir < 0 ? "up" : "down") + '"]';
+  render();
+}
+
+function renderEditor(di, item) {
+  var li = document.createElement("li");
+  li.className = "item";
+  var box = document.createElement("div");
+  box.className = "editor";
+
+  var fields = document.createElement("div");
+  fields.className = "editor-fields";
+  var timeInput = document.createElement("input");
+  timeInput.type = "text";
+  timeInput.className = "ed-time";
+  timeInput.placeholder = "시간 (예: 09:00)";
+  timeInput.setAttribute("aria-label", "시간");
+  timeInput.value = editing.draftTime;
+  var textInput = document.createElement("input");
+  textInput.type = "text";
+  textInput.className = "ed-text";
+  textInput.placeholder = "일정 내용";
+  textInput.setAttribute("aria-label", "일정 내용");
+  textInput.value = editing.draftText;
+
+  timeInput.addEventListener("input", function () { editing.draftTime = timeInput.value; });
+  textInput.addEventListener("input", function () {
+    editing.draftText = textInput.value;
+    textInput.classList.remove("invalid");
+  });
+  [timeInput, textInput].forEach(function (input) {
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); saveEditor(); }
+      else if (e.key === "Escape") {
+        e.preventDefault();
+        closeEditor(item ? '[data-edit-id="' + item.id + '"]' : '[data-add-day="' + di + '"]');
+      }
+    });
+  });
+  fields.appendChild(timeInput);
+  fields.appendChild(textInput);
+  box.appendChild(fields);
+
+  var actions = document.createElement("div");
+  actions.className = "editor-actions";
+
+  var saveBtn = document.createElement("button");
+  saveBtn.type = "button";
+  saveBtn.className = "ed-btn primary";
+  saveBtn.textContent = item ? "저장" : "추가";
+  saveBtn.addEventListener("click", saveEditor);
+  actions.appendChild(saveBtn);
+
+  var cancelBtn = document.createElement("button");
+  cancelBtn.type = "button";
+  cancelBtn.className = "ed-btn";
+  cancelBtn.textContent = "취소";
+  cancelBtn.addEventListener("click", function () {
+    closeEditor(item ? '[data-edit-id="' + item.id + '"]' : '[data-add-day="' + di + '"]');
+  });
+  actions.appendChild(cancelBtn);
+
+  if (item) {
+    var spacer = document.createElement("span");
+    spacer.className = "ed-spacer";
+    actions.appendChild(spacer);
+
+    var idx = days[di].items.indexOf(item);
+    var upBtn = document.createElement("button");
+    upBtn.type = "button";
+    upBtn.className = "ed-btn ed-move";
+    upBtn.setAttribute("data-move", "up");
+    upBtn.setAttribute("aria-label", "위로 이동");
+    upBtn.innerHTML = UP_SVG;
+    upBtn.disabled = idx <= 0;
+    upBtn.addEventListener("click", function () { moveEditorItem(-1); });
+    actions.appendChild(upBtn);
+
+    var downBtn = document.createElement("button");
+    downBtn.type = "button";
+    downBtn.className = "ed-btn ed-move";
+    downBtn.setAttribute("data-move", "down");
+    downBtn.setAttribute("aria-label", "아래로 이동");
+    downBtn.innerHTML = DOWN_SVG;
+    downBtn.disabled = idx >= days[di].items.length - 1;
+    downBtn.addEventListener("click", function () { moveEditorItem(1); });
+    actions.appendChild(downBtn);
+
+    var deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "ed-btn danger";
+    deleteBtn.textContent = "삭제";
+    var deleteArmed = false, deleteTimer = null;
+    deleteBtn.addEventListener("click", function () {
+      if (!deleteArmed) {
+        deleteArmed = true;
+        deleteBtn.textContent = "정말 삭제?";
+        deleteBtn.classList.add("armed");
+        deleteTimer = setTimeout(function () {
+          deleteArmed = false;
+          deleteBtn.textContent = "삭제";
+          deleteBtn.classList.remove("armed");
+        }, 3500);
+        return;
+      }
+      clearTimeout(deleteTimer);
+      deleteEditorItem();
+    });
+    actions.appendChild(deleteBtn);
+  }
+
+  box.appendChild(actions);
+  li.appendChild(box);
+  return li;
+}
+
+function renderItem(di, item) {
+  if (editing && editing.day === di && editing.id === item.id) {
+    return renderEditor(di, item);
+  }
+  var li = document.createElement("li");
+  li.className = "item" + (item.done ? " done" : "");
+  var row = document.createElement("div");
+  row.className = "item-row";
+
+  var label = document.createElement("label");
+  var cb = document.createElement("input");
+  cb.type = "checkbox";
+  cb.checked = !!item.done;
+  cb.setAttribute("aria-label", (item.time ? item.time + " " : "") + item.text + " 완료 표시");
+  cb.addEventListener("change", function () {
+    item.done = cb.checked;
+    persist(); render();
+  });
+  var time = document.createElement("span");
+  time.className = "time"; time.textContent = item.time || "—";
+  var txt = document.createElement("span");
+  txt.className = "txt"; txt.textContent = item.text;
+  label.appendChild(cb); label.appendChild(time); label.appendChild(txt);
+  row.appendChild(label);
+
+  var editBtn = document.createElement("button");
+  editBtn.type = "button";
+  editBtn.className = "edit-btn";
+  editBtn.setAttribute("data-edit-id", item.id);
+  editBtn.setAttribute("aria-label", item.text + " 수정");
+  editBtn.title = "일정 수정";
+  editBtn.innerHTML = PENCIL_SVG;
+  editBtn.addEventListener("click", function () { openEditor(di, item); });
+  row.appendChild(editBtn);
+
+  li.appendChild(row);
+  return li;
+}
+
+function renderDay(di) {
+  var d = days[di];
+  var done = dayDone(di);
+  var count = d.items.length;
+  var pct = count ? Math.round(done / count * 100) : 0;
+  var sec = document.createElement("section");
+  sec.className = "day";
+  sec.setAttribute("aria-label", d.date + " " + d.city + " 일정");
+
+  var head = document.createElement("div");
+  head.className = "day-head";
+  head.innerHTML =
+    '<div class="top"><span class="dot" style="background:' + d.color + '"></span>' +
+    "<h2>" + d.date + " (" + d.dow + ") " + d.city + '</h2><span class="theme">' + d.theme + "</span>" +
+    (di === TODAY ? '<span class="today-mark" style="color:var(--accent-deep);font-weight:800;font-size:13px">오늘</span>' : "") +
+    "</div>" +
+    '<div class="meta"><span>숙소: ' + d.hotel + "</span><span>" + done + "/" + count + " 완료</span></div>" +
+    '<div class="bar" role="progressbar" aria-label="' + d.date + ' 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+      pct + '"><i style="width:' + (count ? done / count * 100 : 0) + '%"></i></div>';
+
+  var actions = document.createElement("div");
+  actions.className = "day-actions";
+  var toggleAll = document.createElement("button");
+  toggleAll.type = "button";
+  toggleAll.className = "mini-btn";
+  toggleAll.textContent = count && done === count ? "이 날 체크 모두 해제" : "이 날 모두 완료로 표시";
+  toggleAll.disabled = !count;
+  toggleAll.addEventListener("click", function () {
+    var target = done !== count;
+    d.items.forEach(function (it) { it.done = target; });
+    persist(); render();
+  });
+  actions.appendChild(toggleAll);
+  head.appendChild(actions);
+  sec.appendChild(head);
+
+  var ul = document.createElement("ul");
+  ul.className = "items";
+  if (!count && !(editing && editing.day === di && editing.id === null)) {
+    var empty = document.createElement("li");
+    empty.className = "empty-note";
+    empty.textContent = "일정이 없어요. 아래에서 추가할 수 있어요.";
+    ul.appendChild(empty);
+  }
+  d.items.forEach(function (item) { ul.appendChild(renderItem(di, item)); });
+  if (editing && editing.day === di && editing.id === null) {
+    ul.appendChild(renderEditor(di, null));
+  }
+  sec.appendChild(ul);
+
+  var addWrap = document.createElement("div");
+  addWrap.className = "add-wrap";
+  var addBtn = document.createElement("button");
+  addBtn.type = "button";
+  addBtn.className = "add-btn";
+  addBtn.setAttribute("data-add-day", String(di));
+  addBtn.innerHTML = PLUS_SVG + "<span>일정 추가</span>";
+  addBtn.addEventListener("click", function () { openEditor(di, null); });
+  addWrap.appendChild(addBtn);
+  sec.appendChild(addWrap);
+
+  return sec;
+}
+
+function renderProgress() {
+  var done = totalDone();
+  var total = totalItems();
+  var pct = total ? Math.round(done / total * 100) : 0;
+  document.getElementById("ring").style.strokeDashoffset =
+    String(251.3 * (1 - (total ? done / total : 0)));
+  document.getElementById("ring-pct").textContent = pct + "%";
+  document.getElementById("ring-cnt").textContent = done + "/" + total + " 완료";
+  document.getElementById("ringbox").setAttribute("aria-valuenow", String(pct));
+}
+
+function renderDateTabs() {
+  var tabsEl = document.getElementById("date-tabs");
+  tabsEl.hidden = viewMode !== "day";
+  tabsEl.innerHTML = "";
+  if (viewMode !== "day") return;
+  days.forEach(function (d, di) {
+    var done = dayDone(di);
+    var count = d.items.length;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "date-tab" + (di === selectedDay ? " active" : "");
+    btn.setAttribute("aria-pressed", di === selectedDay ? "true" : "false");
+    btn.setAttribute("aria-label", d.date + " " + d.dow + "요일 " + d.city + " 일정 보기, " +
+      done + "/" + count + " 완료");
+    btn.innerHTML =
+      '<span class="tab-date"><i style="background:' + d.color + '"></i>' + d.date + "</span>" +
+      '<span class="tab-sub">' + (di === TODAY ? "오늘" : d.dow) + " · " + d.city + "</span>" +
+      '<span class="tab-bar"><i style="width:' + (count ? done / count * 100 : 0) + '%"></i></span>';
+    btn.addEventListener("click", function () {
+      selectedDay = di;
+      persistView();
+      render();
+    });
+    tabsEl.appendChild(btn);
+  });
+}
+
+function render() {
+  renderProgress();
+  var dayBtn = document.getElementById("view-day");
+  var allBtn = document.getElementById("view-all");
+  dayBtn.classList.toggle("active", viewMode === "day");
+  dayBtn.setAttribute("aria-pressed", viewMode === "day" ? "true" : "false");
+  allBtn.classList.toggle("active", viewMode === "all");
+  allBtn.setAttribute("aria-pressed", viewMode === "all" ? "true" : "false");
+  renderDateTabs();
+  daysEl.innerHTML = "";
+  if (viewMode === "all") {
+    days.forEach(function (_, di) { daysEl.appendChild(renderDay(di)); });
+  } else {
+    daysEl.appendChild(renderDay(selectedDay));
+  }
+  if (pendingFocus) {
+    var el = document.querySelector(pendingFocus);
+    pendingFocus = null;
+    if (el) el.focus();
+  }
+}
+
+document.getElementById("view-day").addEventListener("click", function () {
+  viewMode = "day"; persistView(); render();
+});
+document.getElementById("view-all").addEventListener("click", function () {
+  viewMode = "all"; persistView(); render();
+});
+
+/* 두 번 눌러야 실행되는 버튼 (초기화류) */
+function armButton(btn, confirmText, action) {
+  var armed = false, timer = null, original = btn.textContent;
+  btn.addEventListener("click", function () {
+    if (!armed) {
+      armed = true;
+      btn.textContent = confirmText;
+      btn.classList.add("danger");
+      timer = setTimeout(function () {
+        armed = false;
+        btn.textContent = original;
+        btn.classList.remove("danger");
+      }, 4000);
+      return;
+    }
+    clearTimeout(timer);
+    armed = false;
+    btn.textContent = original;
+    btn.classList.remove("danger");
+    action();
+  });
+}
+armButton(document.getElementById("reset"),
+  "정말 전부 지울까요? 다시 누르면 초기화", function () {
+    days.forEach(function (d) {
+      d.items.forEach(function (it) { it.done = false; });
+    });
+    persist(); render();
+  });
+armButton(document.getElementById("reset-original"),
+  "수정한 내용이 사라져요. 다시 누르면 원래 일정으로", function () {
+    days = defaultState();
+    editing = null;
+    persist(); render();
+  });
+
+/* 현재 일정(수정·체크 포함)을 담은 단일 HTML 파일로 저장 (네트워크 불필요) */
+document.getElementById("download").addEventListener("click", function () {
+  var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+  var state = JSON.stringify({ savedAt: Date.now(), days: days }).replace(/</g, "\\u003c");
+  html = html.replace("var EMBEDDED_STATE = null;",
+    "var EMBEDDED_STATE = " + state + ";");
+  var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "중국여행-트래커.html";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+});
+
+render();
+</script>
+</body>
+</html>
