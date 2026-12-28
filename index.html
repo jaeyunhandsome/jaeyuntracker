@@ -6,6 +6,21 @@
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4fb" />
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#130e20" />
+<!-- 링크 공유 미리보기(카톡·메신저 등). 주소 철자는 저장소명 jaeyuntracker와 통일 -->
+<meta name="description" content="2027년 1월 11일~21일, 베이징·항저우·상하이 10박 11일 중국여행 일정 체크리스트. 쑤저우 당일치기 포함, 인터넷 없이도 열립니다." />
+<link rel="canonical" href="https://jaeyunhandsome.github.io/jaeyuntracker/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="JaeyunTracker" />
+<meta property="og:title" content="JaeyunTracker — 중국여행 트래커" />
+<meta property="og:description" content="2027년 1월 11일~21일, 베이징·항저우·상하이 10박 11일 중국여행 일정 체크리스트. 쑤저우 당일치기 포함, 인터넷 없이도 열립니다." />
+<meta property="og:url" content="https://jaeyunhandsome.github.io/jaeyuntracker/" />
+<meta property="og:image" content="https://jaeyunhandsome.github.io/jaeyuntracker/icon-512.png" />
+<meta property="og:image:alt" content="JaeyunTracker 아이콘" />
+<meta property="og:locale" content="ko_KR" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="JaeyunTracker — 중국여행 트래커" />
+<meta name="twitter:description" content="2027년 1월 11일~21일, 베이징·항저우·상하이 10박 11일 중국여행 일정 체크리스트." />
+<meta name="twitter:image" content="https://jaeyunhandsome.github.io/jaeyuntracker/icon-512.png" />
 <!-- 홈 화면 설치(PWA): manifest·아이콘·sw.js는 이 파일과 같은 폴더에 있어야 합니다.
      파일로 열거나 파일이 없는 곳에서는 조용히 무시됩니다. -->
 <link rel="manifest" href="manifest.webmanifest" />
@@ -99,6 +114,9 @@
   .date-tab .tab-bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
   .date-tab.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-deep)}
   .date-tab.active .tab-sub{color:var(--accent-deep)}
+  /* 날짜 11개 + 이 카드 = 12칸이라 데스크톱(6열)·모바일(4열) 모두 빈 칸 없이 맞음 */
+  .date-tab.all{border-color:var(--warn-line);background:var(--accent-soft);color:var(--accent-deep)}
+  .date-tab.all .tab-sub{color:var(--accent-deep)}
 
   /* ---------- layout: 한 열로 쭉 나열 ---------- */
   .layout{margin-top:16px}
@@ -835,6 +853,8 @@ function renderDay(di) {
   toggleAll.type = "button";
   toggleAll.className = "mini-btn";
   toggleAll.textContent = count && done === count ? "이 날 체크 모두 해제" : "이 날 모두 완료로 표시";
+  toggleAll.setAttribute("aria-label", d.date + " " + d.dow + "요일 " + d.city +
+    (count && done === count ? " 체크 모두 해제" : " 일정 모두 완료로 표시"));
   toggleAll.disabled = !count;
   toggleAll.addEventListener("click", function () {
     var target = done !== count;
@@ -865,6 +885,7 @@ function renderDay(di) {
   addBtn.type = "button";
   addBtn.className = "add-btn";
   addBtn.setAttribute("data-add-day", String(di));
+  addBtn.setAttribute("aria-label", d.date + " " + d.dow + "요일 " + d.city + " 일정 추가");
   addBtn.innerHTML = PLUS_SVG + "<span>일정 추가</span>";
   addBtn.addEventListener("click", function () { openEditor(di, null); });
   addWrap.appendChild(addBtn);
@@ -909,6 +930,23 @@ function renderDateTabs() {
     });
     tabsEl.appendChild(btn);
   });
+  /* 마지막 빈 칸: 전체 일렬 보기 바로가기 (전체 진행률 표시) */
+  var allDone = totalDone(), allCount = totalItems();
+  var allBtn = document.createElement("button");
+  allBtn.type = "button";
+  allBtn.className = "date-tab all";
+  allBtn.setAttribute("aria-label", "전체 " + days.length + "일 일정 일렬로 보기, " +
+    allDone + "/" + allCount + " 완료");
+  allBtn.innerHTML =
+    '<span class="tab-date">전체</span>' +
+    '<span class="tab-sub">일렬 보기</span>' +
+    '<span class="tab-bar"><i style="width:' + (allCount ? allDone / allCount * 100 : 0) + '%"></i></span>';
+  allBtn.addEventListener("click", function () {
+    viewMode = "all";
+    persistView();
+    render();
+  });
+  tabsEl.appendChild(allBtn);
 }
 
 function render() {
