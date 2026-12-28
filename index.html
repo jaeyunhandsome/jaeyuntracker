@@ -150,7 +150,10 @@
   .item .time{flex:0 0 104px;font-weight:800;font-size:13.5px;color:var(--accent-deep);
     font-variant-numeric:tabular-nums;letter-spacing:-.02em;padding-top:2px;word-break:keep-all}
   .item .txt{flex:1;min-width:0;font-size:15.5px;padding-top:1px;word-break:break-word}
+  .item .memo{display:block;margin-top:3px;font-size:13px;line-height:1.45;color:var(--muted);
+    white-space:pre-wrap;word-break:break-word}
   .item.done .txt{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1.5px}
+  .item.done .memo{text-decoration:none}
   .item.done .time{color:var(--muted)}
   .foot{margin-top:8px;text-align:center;color:var(--muted);font-size:13px}
   .empty-note{padding:12px 8px;color:var(--muted);font-size:14px}
@@ -169,12 +172,13 @@
     border-radius:12px;padding:12px;margin:4px 0;
   }
   .editor-fields{display:flex;gap:8px}
-  .editor input{
+  .editor input,.editor textarea{
     font:inherit;font-size:16px;min-height:44px;padding:10px 12px;
     border:1.5px solid var(--line);border-radius:10px;
     background:var(--surface);color:var(--ink);
   }
-  .editor input:focus{outline:3px solid var(--warn-line);outline-offset:1px;border-color:var(--accent)}
+  .editor textarea{width:100%;margin-top:8px;resize:vertical;line-height:1.45}
+  .editor input:focus,.editor textarea:focus{outline:3px solid var(--warn-line);outline-offset:1px;border-color:var(--accent)}
   .editor input.invalid{border-color:var(--danger)}
   .ed-time{flex:0 0 122px;min-width:0}
   .ed-text{flex:1;min-width:0}
@@ -188,7 +192,6 @@
   .ed-btn.danger{color:var(--danger);border-color:var(--danger-line)}
   .ed-btn.danger.armed{background:#dc2626;border-color:#dc2626;color:#fff}
   .ed-btn:disabled{opacity:.35;cursor:default}
-  .ed-move{width:40px;padding:8px 0}
   .ed-spacer{flex:1}
   .add-wrap{padding:0 18px 16px}
   .add-btn{
@@ -296,7 +299,7 @@
 
       <section class="card tools" aria-label="오프라인 저장과 초기화">
         <h2>오프라인으로 쓰기</h2>
-        <p>일정이 전부 이 페이지 안에 들어 있어 인터넷 없이 열립니다. 각 일정 오른쪽 연필 버튼으로 시간·내용을 고치고, 날짜마다 일정을 추가하거나 지울 수 있어요. 수정 내용과 체크 상태는 이 기기에 저장되고, 아래 버튼으로 파일을 저장하면 그 시점의 일정이 파일에 담깁니다.</p>
+        <p>일정이 전부 이 페이지 안에 들어 있어 인터넷 없이 열립니다. 각 일정 오른쪽 연필 버튼으로 시간·내용·메모를 고치고, 날짜마다 일정을 추가하거나 지울 수 있어요. 저장하면 그날 일정이 시간순으로 자동 정렬됩니다. 수정 내용과 체크 상태는 이 기기에 저장되고, 아래 버튼으로 파일을 저장하면 그 시점의 일정과 메모가 파일에 담깁니다.</p>
         <button class="btn" id="download" type="button">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
           오프라인 파일로 저장
@@ -444,7 +447,7 @@ function defaultState() {
       date: d.date, dow: d.dow, city: d.city, color: d.color,
       theme: d.theme, hotel: d.hotel,
       items: d.items.map(function (it, ii) {
-        return { id: "d" + di + "i" + ii, time: it[0], text: it[1], done: false };
+        return { id: "d" + di + "i" + ii, time: it[0], text: it[1], memo: "", done: false };
       })
     };
   });
@@ -493,6 +496,35 @@ var days = (function loadDays() {
   return fresh;
 })();
 if (!storageOK) showStorageNote();
+
+/* 시간순 자동 정렬: 범위(08:00~09:30)는 시작 시간 기준, 시간 없는 항목은 맨 뒤.
+   같은 시간이거나 둘 다 시간 없으면 기존 순서를 유지(안정 정렬). */
+function timeMinutes(time) {
+  if (!time) return null;
+  var m = String(time).match(/(\d{1,2})\s*:\s*(\d{2})/);
+  if (m) return (+m[1]) * 60 + (+m[2]);
+  m = String(time).match(/(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?/);
+  if (m) return (+m[1]) * 60 + (m[2] ? +m[2] : 0);
+  return null;
+}
+function sortDay(di) {
+  days[di].items = days[di].items
+    .map(function (it, i) { return { it: it, i: i, t: timeMinutes(it.time) }; })
+    .sort(function (a, b) {
+      if (a.t === null && b.t === null) return a.i - b.i;
+      if (a.t === null) return 1;
+      if (b.t === null) return -1;
+      return a.t !== b.t ? a.t - b.t : a.i - b.i;
+    })
+    .map(function (x) { return x.it; });
+}
+/* 예전 저장본(메모 없음) 보정 + 이미 어긋난 순서도 시간순으로 맞춤 */
+days.forEach(function (d, di) {
+  d.items.forEach(function (it) {
+    if (typeof it.memo !== "string") it.memo = "";
+  });
+  sortDay(di);
+});
 
 function persist() {
   lsSet(DAYS_KEY, JSON.stringify({ savedAt: Date.now(), days: days }));
@@ -563,15 +595,13 @@ function totalDone() {
 
 var PENCIL_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
 var PLUS_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-var UP_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
-var DOWN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-
 function openEditor(di, item) {
   editing = {
     day: di,
     id: item ? item.id : null,
     draftTime: item ? item.time : "",
-    draftText: item ? item.text : ""
+    draftText: item ? item.text : "",
+    draftMemo: item && typeof item.memo === "string" ? item.memo : ""
   };
   pendingFocus = item ? ".editor .ed-text" : ".editor .ed-time";
   render();
@@ -589,15 +619,17 @@ function saveEditor() {
     return;
   }
   var time = editing.draftTime.trim();
+  var memo = (editing.draftMemo || "").trim();
   var di = editing.day, id = editing.id;
   if (id === null) {
-    var created = { id: newId(), time: time, text: text, done: false };
+    var created = { id: newId(), time: time, text: text, memo: memo, done: false };
     days[di].items.push(created);
     id = created.id;
   } else {
     var it = findItem(di, id);
-    if (it) { it.time = time; it.text = text; }
+    if (it) { it.time = time; it.text = text; it.memo = memo; }
   }
+  sortDay(di);
   editing = null;
   persist();
   pendingFocus = '[data-edit-id="' + id + '"]';
@@ -611,18 +643,6 @@ function deleteEditorItem() {
   pendingFocus = '[data-add-day="' + di + '"]';
   render();
 }
-function moveEditorItem(dir) {
-  var items = days[editing.day].items;
-  var idx = -1;
-  for (var i = 0; i < items.length; i++) if (items[i].id === editing.id) idx = i;
-  var target = idx + dir;
-  if (idx < 0 || target < 0 || target >= items.length) return;
-  var tmp = items[idx]; items[idx] = items[target]; items[target] = tmp;
-  persist();
-  pendingFocus = '[data-move="' + (dir < 0 ? "up" : "down") + '"]';
-  render();
-}
-
 function renderEditor(di, item) {
   var li = document.createElement("li");
   li.className = "item";
@@ -662,6 +682,21 @@ function renderEditor(di, item) {
   fields.appendChild(textInput);
   box.appendChild(fields);
 
+  var memoInput = document.createElement("textarea");
+  memoInput.className = "ed-memo";
+  memoInput.rows = 2;
+  memoInput.placeholder = "메모 (선택) — 예약 번호, 주소, 준비물 등";
+  memoInput.setAttribute("aria-label", "메모");
+  memoInput.value = editing.draftMemo || "";
+  memoInput.addEventListener("input", function () { editing.draftMemo = memoInput.value; });
+  memoInput.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeEditor(item ? '[data-edit-id="' + item.id + '"]' : '[data-add-day="' + di + '"]');
+    }
+  });
+  box.appendChild(memoInput);
+
   var actions = document.createElement("div");
   actions.className = "editor-actions";
 
@@ -685,27 +720,6 @@ function renderEditor(di, item) {
     var spacer = document.createElement("span");
     spacer.className = "ed-spacer";
     actions.appendChild(spacer);
-
-    var idx = days[di].items.indexOf(item);
-    var upBtn = document.createElement("button");
-    upBtn.type = "button";
-    upBtn.className = "ed-btn ed-move";
-    upBtn.setAttribute("data-move", "up");
-    upBtn.setAttribute("aria-label", "위로 이동");
-    upBtn.innerHTML = UP_SVG;
-    upBtn.disabled = idx <= 0;
-    upBtn.addEventListener("click", function () { moveEditorItem(-1); });
-    actions.appendChild(upBtn);
-
-    var downBtn = document.createElement("button");
-    downBtn.type = "button";
-    downBtn.className = "ed-btn ed-move";
-    downBtn.setAttribute("data-move", "down");
-    downBtn.setAttribute("aria-label", "아래로 이동");
-    downBtn.innerHTML = DOWN_SVG;
-    downBtn.disabled = idx >= days[di].items.length - 1;
-    downBtn.addEventListener("click", function () { moveEditorItem(1); });
-    actions.appendChild(downBtn);
 
     var deleteBtn = document.createElement("button");
     deleteBtn.type = "button";
@@ -757,6 +771,11 @@ function renderItem(di, item) {
   time.className = "time"; time.textContent = item.time || "—";
   var txt = document.createElement("span");
   txt.className = "txt"; txt.textContent = item.text;
+  if (item.memo) {
+    var memo = document.createElement("span");
+    memo.className = "memo"; memo.textContent = item.memo;
+    txt.appendChild(memo);
+  }
   label.appendChild(cb); label.appendChild(time); label.appendChild(txt);
   row.appendChild(label);
 
@@ -945,7 +964,8 @@ armButton(document.getElementById("reset-original"),
 document.getElementById("download").addEventListener("click", function () {
   var html = "<!doctype html>\n" + document.documentElement.outerHTML;
   var state = JSON.stringify({ savedAt: Date.now(), days: days }).replace(/</g, "\\u003c");
-  html = html.replace("var EMBEDDED_STATE = null;",
+  /* 이미 일정이 담긴 파일에서 다시 저장해도 최신 일정·메모로 교체 */
+  html = html.replace(/var EMBEDDED_STATE = [^\n]*;/,
     "var EMBEDDED_STATE = " + state + ";");
   var blob = new Blob([html], { type: "text/html;charset=utf-8" });
   var url = URL.createObjectURL(blob);
