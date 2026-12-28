@@ -3,29 +3,21 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light dark" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#130e20" />
 <link rel="icon" href="data:," />
 <title>중국여행 트래커</title>
 <style>
   :root{
-    --bg:#f6f4fb; --surface:#ffffff; --surface2:#efeafd;
-    --ink:#221a33; --muted:#6f6486; --line:#e3dcf2;
-    --accent:#7c3aed; --accent-deep:#5b21b6; --accent-soft:#ede9fe;
-    --on-accent:#ffffff; --warn-bg:#f3e8ff; --warn-line:#c4b5fd;
-    --danger:#dc2626; --danger-line:#fca5a5;
-    --beijing:#7c3aed; --hangzhou:#0f766e; --shanghai:#2563eb; --suzhou:#db2777; --flight:#9333ea;
-    --shadow:0 1px 2px rgba(60,30,120,.06),0 8px 24px rgba(60,30,120,.07);
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#130e20; --surface:#1d1630; --surface2:#271d42;
-      --ink:#f1ebfd; --muted:#b3a6cf; --line:#352a55;
-      --accent:#a78bfa; --accent-deep:#c4b5fd; --accent-soft:#2e2150;
-      --on-accent:#1d1033; --warn-bg:#2a1b4d; --warn-line:#6d4fc2;
-      --danger:#f87171; --danger-line:#7f1d1d;
-      --beijing:#a78bfa; --hangzhou:#2dd4bf; --shanghai:#60a5fa; --suzhou:#f472b6; --flight:#c084fc;
-      --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
-    }
+    /* 다크 테마 고정: 삼성브라우저 등 강제 다크 변환이 색을 탁하게 바꾸지 않도록 선언 */
+    color-scheme: dark;
+    --bg:#130e20; --surface:#1d1630; --surface2:#271d42;
+    --ink:#f1ebfd; --muted:#b3a6cf; --line:#352a55;
+    --accent:#a78bfa; --accent-deep:#c4b5fd; --accent-soft:#2e2150;
+    --on-accent:#1d1033; --warn-bg:#2a1b4d; --warn-line:#6d4fc2;
+    --danger:#f87171; --danger-line:#7f1d1d;
+    --beijing:#a78bfa; --hangzhou:#2dd4bf; --shanghai:#60a5fa; --suzhou:#f472b6; --flight:#c084fc;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -108,8 +100,7 @@
   .btn.ghost{background:transparent;color:var(--accent-deep);margin-top:10px}
   .btn.danger{border-color:#dc2626;background:#dc2626;color:#fff}
   .btn:active{transform:translateY(1px)}
-  .storage-note{display:none;margin-top:10px;font-size:13px;color:#b91c1c}
-  @media (prefers-color-scheme: dark){ .storage-note{color:#fca5a5} }
+  .storage-note{display:none;margin-top:10px;font-size:13px;color:#fca5a5}
 
   /* ---------- day sections ---------- */
   .day{background:var(--surface);border:1px solid var(--line);border-radius:16px;
@@ -205,6 +196,14 @@
     .ed-time{flex-basis:106px}
   }
   @media print{
+    :root{
+      color-scheme: light;
+      --bg:#fff; --surface:#fff; --surface2:#efeafd;
+      --ink:#221a33; --muted:#6f6486; --line:#e3dcf2;
+      --accent:#7c3aed; --accent-deep:#5b21b6; --accent-soft:#ede9fe;
+      --on-accent:#fff; --warn-bg:#f3e8ff; --warn-line:#c4b5fd;
+      --shadow:none;
+    }
     .tools,.day-actions,.viewbar,.date-tabs,.edit-btn,.add-wrap,.editor{display:none}
     .side{grid-template-columns:1fr}
     body{background:#fff}
