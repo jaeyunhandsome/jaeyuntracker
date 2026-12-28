@@ -3,7 +3,7 @@
   "short_name": "JaeyunTracker",
   "description": "2027년 1월 베이징·항저우·상하이 10박 11일 일정 체크리스트",
   "lang": "ko",
-  "id": "./index.html",
+  "id": "./index.html?app=jaeyuntracker-v2",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
